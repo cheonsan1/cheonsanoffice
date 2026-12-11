@@ -290,7 +290,12 @@ export function BiblePanel({
 
   /** the commentary apps' [선택한 글 문서에 넣기] */
   const onInsertSelection = useCallback(() => {
-    void window.aiOfficeCommentary.insertSelection().then(
+    const commentary = window.aiOfficeCommentary
+    if (!commentary) {
+      showToast(tx('unsupported'))
+      return
+    }
+    void commentary.insertSelection().then(
       ({ result, length }) => {
         if (length === 0) showToast(tx('pickTextFirst'))
         else if (result.mode === 'inserted' || result.mode === 'pasted') showToast(tx('inserted'))
@@ -709,7 +714,7 @@ export function BiblePanel({
             {/* the strip below belongs to a WebContentsView; these two buttons
              * are the only shell chrome over it */}
             <div className="bp-web-tools">
-              <button className="bp-small-btn" onClick={() => window.aiOfficeCommentary.refresh()}>
+              <button className="bp-small-btn" onClick={() => window.aiOfficeCommentary?.refresh()}>
                 {tx('refresh')}
               </button>
               <button className="bp-small-btn" onClick={onInsertSelection}>
