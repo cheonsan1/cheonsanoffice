@@ -1,0 +1,166 @@
+name: Desktop build
+
+# Mac (.dmg) and Windows (.exe) installers of this build, made unsigned on
+# GitHub-hosted runners from the source in this repository, then attached to a
+# GitHub release so they can be downloaded without signing in. Run it from the
+# Actions tab; it also runs on every push to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: v0.13.9-bible
+
+jobs:
+  # The release has to exist before either runner uploads to it.
+  release-init:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release when it is not there yet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "release $RELEASE_TAG already exists"
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" \
+            --title "이음오피스 성경연동 빌드 0.13.9" \
+            --notes "이음오피스(IeumOffice) 0.13.9에 오른쪽 성경 패널과 [문서에 넣기]를 더한 빌드입니다. 역본 5종(개역개정·새번역·공동번역·개역한글·ESV)을 읽고 설교 문서에 바로 인용할 수 있습니다. 서명하지 않은 빌드이며, 첫 실행 때 운영체제가 한 번 더 확인을 물을 수 있습니다."
+
+  mac:
+    needs: release-init
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      # package the Intel dmg/zip beside the arm64 one
+      GENOFFICE_MAC_X64: '1'
+      # unsigned: never look for a keychain identity on the runner
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      CSC_FOR_PULL_REQUEST: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Install dependencies
+        run: npm ci
+      - name: Build apps
+        run: npm run build:all
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Build the sidecars for both CPUs
+        run: |
+          npm run native:build:universal -w @genoffice/sheets
+          npm run native:build:universal -w @genoffice/file-parse
+      - name: Package
+        run: npm run dist:mac -w @genoffice/shell -- --publish never
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: List the release files
+        run: ls -la apps/shell/release
+      - name: Upload the installers
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ieumoffice-mac
+          path: |
+            apps/shell/release/*.dmg
+            apps/shell/release/*.zip
+            apps/shell/release/*-mac.yml
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach the installers to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" \
+            apps/shell/release/*.dmg \
+            apps/shell/release/*.zip \
+            apps/shell/release/*-mac.yml \
+            --clobber
+
+  windows:
+    needs: release-init
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: stable
+      - name: Install dependencies
+        run: npm ci
+      - name: Build apps
+        run: npm run build:all
+      - name: Place the xlsx sidecar
+        run: |
+          set -euo pipefail
+          engine=apps/sheets/native/xlsx-engine/target
+          mkdir -p "$engine/x86_64-pc-windows-gnu/release"
+          cp "$engine/release/xlsx-sidecar.exe" "$engine/x86_64-pc-windows-gnu/release/"
+      - name: Package
+        run: npm run dist:win -w @genoffice/shell -- --publish never
+      - name: List the release files
+        run: ls -la apps/shell/release
+      - name: Upload the installer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ieumoffice-windows-x64
+          path: |
+            apps/shell/release/IeumOffice-Setup-*.exe
+            apps/shell/release/IeumOffice-Setup-*.exe.blockmap
+            apps/shell/release/latest.yml
+          if-no-files-found: error
+          retention-days: 30
+      - name: Attach the installer to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" \
+            apps/shell/release/IeumOffice-Setup-*.exe \
+            apps/shell/release/IeumOffice-Setup-*.exe.blockmap \
+            apps/shell/release/latest.yml \
+            --clobber
