@@ -1,0 +1,3 @@
+/* Korean home screen name. Must equal productName('ko') in packages/i18n/src/product.ts. */
+"CFBundleDisplayName" = "이음오피스";
+"CFBundleName" = "이음오피스";
