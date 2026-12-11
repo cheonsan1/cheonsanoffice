@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   BIBLE_BOOKS,
+  BIBLE_TRANSLATIONS,
   DEFAULT_BIBLE_PANEL_CHOICE,
   biblePanelInset,
   clampBiblePanelWidth,
+  isOriginalVersion,
+  originalVersionForTestament,
   readBiblePanelChoice,
 } from '../src/shared/bible-api'
 import { composeQuote, parseReference } from '../src/renderer/src/bible/bible-model'
@@ -99,5 +102,53 @@ describe('quote composition', () => {
       { includeNumbers: false, includeCitation: true },
     )
     expect(quote.split('\n')[0]).toBe('John 3:16 (ESV)')
+  })
+})
+
+describe('the original-language editions', () => {
+  it('offers one original per testament, apart from the translation chips', () => {
+    expect(originalVersionForTestament('OT')).toBe('BHS')
+    expect(originalVersionForTestament('NT')).toBe('NA28')
+    expect(isOriginalVersion('BHS')).toBe(true)
+    expect(isOriginalVersion('GAE')).toBe(false)
+    expect(BIBLE_TRANSLATIONS.map((version) => version.key)).toEqual([
+      'GAE',
+      'SAENEW',
+      'COGNEW',
+      'HAN',
+      'ESV',
+    ])
+  })
+
+  it('gives each original its own direction', () => {
+    expect(bibleVersion('BHS').dir).toBe('rtl')
+    expect(bibleVersion('NA28').dir).toBe('ltr')
+  })
+
+  it('cites an original the way a study Bible does', () => {
+    const genesis = BIBLE_BOOKS.find((entry) => entry.code === 'GEN')!
+    const psalm = BIBLE_BOOKS.find((entry) => entry.code === 'PSA')!
+    const john = BIBLE_BOOKS.find((entry) => entry.code === 'JHN')!
+    expect(
+      composeQuote(bibleVersion('BHS'), genesis, 1, [{ verse: 1, text: 'בְּרֵאשִׁית' }], {
+        includeNumbers: true,
+        includeCitation: true,
+      }),
+    ).toBe('창 1:1, BHS\n1 בְּרֵאשִׁית')
+    expect(
+      composeQuote(bibleVersion('BHS'), psalm, 23, [{ verse: 1, text: 'יְהוָה רֹעִי' }], {
+        includeNumbers: false,
+        includeCitation: true,
+      }),
+    ).toBe('시 23:1, BHS\nיְהוָה רֹעִי')
+    expect(
+      composeQuote(
+        bibleVersion('NA28'),
+        john,
+        3,
+        [{ verse: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }],
+        { includeNumbers: false, includeCitation: true },
+      ),
+    ).toBe('요 3:16, NA28\nοὕτως γὰρ ἠγάπησεν ὁ θεὸς')
   })
 })

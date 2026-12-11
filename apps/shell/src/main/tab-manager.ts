@@ -353,6 +353,8 @@ export class TabManager {
   private filePanel: FilePanelChoice = { ...DEFAULT_FILE_PANEL_CHOICE }
   /** the Bible panel on the right; closed until the shell applies the stored choice */
   private biblePanel: BiblePanelChoice = { ...DEFAULT_BIBLE_PANEL_CHOICE }
+  /** whether an editor view is covering the whole window right now (slideshow) */
+  private covered = false
 
   constructor(
     private readonly shellWindow: BrowserWindow,
@@ -367,6 +369,12 @@ export class TabManager {
     private readonly uiScale: () => number = () => 1,
     /** fired whenever the split appears, changes or goes away (roles + memory) */
     private readonly onSplitChanged?: (state: SplitViewState | null) => void,
+    /**
+     * fired when an editor view starts or stops covering the whole window (a
+     * slideshow): the right panel's web apps are child views too, and they must
+     * not paint over the show.
+     */
+    private readonly onCoverChanged?: (covered: boolean) => void,
   ) {
     // Layout once synchronously for macOS/Windows (bounds are already correct),
     // then once more on the next tick. On Linux/X11, `resize` fires before the
@@ -589,6 +597,7 @@ export class TabManager {
       this.split = null
     }
     const cover = this.coverTabId()
+    this.noteCover(cover !== null)
     if (cover !== null) {
       for (const t of this.tabs) t.view?.setVisible(t.id === cover)
       this.tabById(cover)?.view?.setBounds(this.windowRect())
@@ -606,6 +615,13 @@ export class TabManager {
     }
     for (const t of this.tabs) t.view?.setVisible(t.id === this.activeId)
     this.tabById(this.activeId)?.view?.setBounds(bounds)
+  }
+
+  /** tell the panel whether a covering view is on screen, once per change */
+  private noteCover(covered: boolean): void {
+    if (this.covered === covered) return
+    this.covered = covered
+    this.onCoverChanged?.(covered)
   }
 
   /**

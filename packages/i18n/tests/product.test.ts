@@ -149,8 +149,8 @@ describe('registered names derived from the product name', () => {
   })
 
   it('names the public repository once', () => {
-    expect(PRODUCT_REPO_OWNER).toBe('pblsketch')
-    expect(PRODUCT_REPO_NAME).toBe('ieumoffice')
-    expect(PRODUCT_REPO_SLUG).toBe('pblsketch/ieumoffice')
+    expect(PRODUCT_REPO_OWNER).toBe('cheonsan1')
+    expect(PRODUCT_REPO_NAME).toBe('cheonsanoffice')
+    expect(PRODUCT_REPO_SLUG).toBe('cheonsan1/cheonsanoffice')
   })
 })

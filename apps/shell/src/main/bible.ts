@@ -152,6 +152,12 @@ export function chapterUrl(version: BibleVersion, book: string, chapter: number)
   if (version.source === 'biblehub') {
     return `https://biblehub.com/${version.code}/${entry.hub}/${chapter}.htm`
   }
+  // the German Bible Society prints BHS and NA28 itself, addressed by USFM book
+  // code and chapter (`/en/bible/BHS/GEN.1`); the page carries the whole chapter
+  // in its server-rendered markup
+  if (version.source === 'diebibel') {
+    return `https://www.die-bibel.de/en/bible/${version.code}/${entry.code}.${chapter}`
+  }
   // bolls.life serves the Korean Revised Version (개역한글) as JSON, by book number
   const index = BIBLE_BOOKS.findIndex((row) => row.code === entry.code) + 1
   return `https://bolls.life/get-text/${version.code}/${index}/${chapter}/`
@@ -270,7 +276,12 @@ function insertScript(text: string): string {
 /** editors that hold a plain text surface the script above can type into */
 const TEXT_INSERT_KINDS: ReadonlySet<TabKind> = new Set<TabKind>(['docs', 'markdown', 'html'])
 
-async function insertIntoActiveTab(text: string): Promise<BibleInsertResult> {
+/**
+ * Type `text` into the focused editing surface of the active document, or leave
+ * it on the clipboard when that document cannot take it that way. Shared with
+ * the commentary panel, whose [선택한 글 문서에 넣기] lands in the same editor.
+ */
+export async function insertIntoActiveTab(text: string): Promise<BibleInsertResult> {
   const target = deps?.activeEditor() ?? null
   if (!target || target.contents.isDestroyed()) {
     clipboard.writeText(text)

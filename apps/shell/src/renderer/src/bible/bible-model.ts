@@ -130,7 +130,9 @@ export interface QuoteOptions {
 
 /**
  * What the two buttons hand over: the picked verses, with or without their
- * numbers, and with or without the reference line above them.
+ * numbers, and with or without the reference line above them. An original
+ * edition cites the way a study Bible does — `창 1:1, BHS` — because the
+ * edition, not a translation, is what the reader has to look up.
  */
 export function composeQuote(
   version: BibleVersion,
@@ -153,8 +155,11 @@ export function composeQuote(
         : contiguous
           ? `${chapter}:${numbers[0]}-${numbers[numbers.length - 1]}`
           : `${chapter}:${numbers.join(',')}`
-    const name = version.lang === 'en' ? book.en : book.ko
-    lines.push(`${name} ${span} (${version.short})`)
+    if (version.original) lines.push(`${book.abbr} ${span}, ${version.short}`)
+    else {
+      const name = version.lang === 'en' ? book.en : book.ko
+      lines.push(`${name} ${span} (${version.short})`)
+    }
   }
   if (options.includeNumbers) {
     for (const verse of picked) lines.push(`${verse.verse} ${verse.text}`)

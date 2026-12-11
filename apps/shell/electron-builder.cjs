@@ -26,8 +26,8 @@ const PRODUCT_NAME = 'IeumOffice'
 // folder that caches the installer and downloaded updates after it
 // (<local app data>/<name>-updater), so a shared name is a shared folder.
 const PACKAGED_APP_NAME = 'ieumoffice'
-const REPO_OWNER = 'pblsketch'
-const REPO_NAME = 'ieumoffice'
+const REPO_OWNER = 'cheonsan1'
+const REPO_NAME = 'cheonsanoffice'
 const MAINTAINER = 'pblsketch <pblsketch@users.noreply.github.com>'
 
 // GENOFFICE_MAC_X64=1 — package the Intel (x64) dmg/zip alongside arm64.

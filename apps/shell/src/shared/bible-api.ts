@@ -78,11 +78,12 @@ export function biblePanelInset(
 /**
  * One version as the panel offers it. `source` is the publisher page the text
  * is read from; the acceptance test on this repo's side is the same five
- * versions the reading apps already use.
+ * versions the reading apps already use, plus the two original-language
+ * editions (BHS, NA28) that the panel picks by testament.
  */
-export type BibleVersionKey = 'GAE' | 'SAENEW' | 'COGNEW' | 'HAN' | 'ESV'
+export type BibleVersionKey = 'GAE' | 'SAENEW' | 'COGNEW' | 'HAN' | 'ESV' | 'BHS' | 'NA28'
 
-export type BibleSource = 'bskorea' | 'bolls' | 'biblehub'
+export type BibleSource = 'bskorea' | 'bolls' | 'biblehub' | 'diebibel'
 
 export interface BibleVersion {
   key: BibleVersionKey
@@ -95,6 +96,10 @@ export interface BibleVersion {
   code: string
   /** `en` versions are shown with the English book name in a citation */
   lang: 'ko' | 'en'
+  /** an original-language edition: no translation chip, chosen by the book's testament */
+  original?: boolean
+  /** writing direction of the verses, for the panel and the quote */
+  dir?: 'rtl' | 'ltr'
 }
 
 export const BIBLE_VERSIONS: readonly BibleVersion[] = [
@@ -110,7 +115,37 @@ export const BIBLE_VERSIONS: readonly BibleVersion[] = [
   },
   { key: 'HAN', name: '개역한글', short: '개역한글', source: 'bolls', code: 'KRV', lang: 'ko' },
   { key: 'ESV', name: 'ESV', short: 'ESV', source: 'biblehub', code: 'esv', lang: 'en' },
+  {
+    key: 'BHS',
+    name: 'BHS',
+    short: 'BHS',
+    source: 'diebibel',
+    code: 'BHS',
+    lang: 'ko',
+    original: true,
+    dir: 'rtl',
+  },
+  {
+    key: 'NA28',
+    name: 'NA28',
+    short: 'NA28',
+    source: 'diebibel',
+    code: 'NA28',
+    lang: 'ko',
+    original: true,
+    dir: 'ltr',
+  },
 ]
+
+/** The five translation chips; the originals are reached through their own chip. */
+export const BIBLE_TRANSLATIONS: readonly BibleVersion[] = BIBLE_VERSIONS.filter(
+  (version) => !version.original,
+)
+
+/** The original-language editions, one per testament. */
+export const BIBLE_ORIGINALS: readonly BibleVersion[] = BIBLE_VERSIONS.filter(
+  (version) => version.original,
+)
 
 export function bibleVersion(key: BibleVersionKey): BibleVersion {
   return BIBLE_VERSIONS.find((version) => version.key === key) ?? BIBLE_VERSIONS[0]
@@ -118,6 +153,18 @@ export function bibleVersion(key: BibleVersionKey): BibleVersion {
 
 export function isBibleVersionKey(value: unknown): value is BibleVersionKey {
   return BIBLE_VERSIONS.some((version) => version.key === value)
+}
+
+export function isOriginalVersion(key: BibleVersionKey): boolean {
+  return bibleVersion(key).original === true
+}
+
+/**
+ * The original-language edition a book of this testament is read in: the
+ * Hebrew Bible (BHS) for the Old Testament, the Greek New Testament (NA28).
+ */
+export function originalVersionForTestament(testament: 'OT' | 'NT'): BibleVersionKey {
+  return testament === 'NT' ? 'NA28' : 'BHS'
 }
 
 export interface BibleBook {

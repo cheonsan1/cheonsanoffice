@@ -88,6 +88,12 @@ import {
   type BibleInsertResult,
   type BiblePanelState,
 } from '../shared/bible-api'
+import {
+  COMMENTARY_CHANNELS,
+  type CommentaryInsertResult,
+  type CommentaryPanelApi,
+  type PanelViewState,
+} from '../shared/commentary-api'
 import type { SplitHint, SplitViewState } from '../shared/split-view-api'
 import type { GenerateHomeApi } from '../shared/generate-api'
 import { GENERATE_HOME_CHANNELS } from '../shared/generate-home-channels'
@@ -1159,6 +1165,20 @@ const bibleApi: BibleApi = {
   },
 }
 contextBridge.exposeInMainWorld('aiOfficeBible', bibleApi)
+
+// the commentary apps in the same right-hand panel
+const commentaryApi: CommentaryPanelApi = {
+  setView(state: PanelViewState) {
+    ipcRenderer.send(COMMENTARY_CHANNELS.setView, state)
+  },
+  refresh() {
+    ipcRenderer.send(COMMENTARY_CHANNELS.refresh)
+  },
+  async insertSelection() {
+    return (await ipcRenderer.invoke(COMMENTARY_CHANNELS.insertSelection)) as CommentaryInsertResult
+  },
+}
+contextBridge.exposeInMainWorld('aiOfficeCommentary', commentaryApi)
 
 // Home's entry points into the generate window ("make a new document from these files")
 const generateHomeApi: GenerateHomeApi = {

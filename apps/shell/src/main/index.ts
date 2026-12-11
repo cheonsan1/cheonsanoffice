@@ -682,6 +682,11 @@ import {
 import { FILE_PANEL_SETTINGS_KEY } from '../shared/file-panel-api'
 import { BIBLE_PANEL_SETTINGS_KEY } from '../shared/bible-api'
 import { biblePanelScaleChanged, installBiblePanel, registerBiblePanelIpc } from './bible'
+import {
+  installCommentaryPanel,
+  registerCommentaryPanelIpc,
+  setPanelAppsCovered,
+} from './commentary-panel'
 import { configureGenerateWindow } from './generate/generate-window'
 import {
   cleanupPdfToolsOnQuit,
@@ -6098,6 +6103,8 @@ function createShellWindow(): void {
     () => currentUiScale,
     // every split change: remember it, re-role the pane views, tell the strip
     (state) => handleSplitChanged(win, manager, state),
+    // a slideshow covers the window: the right panel's web apps step aside
+    (covered) => setPanelAppsCovered(covered),
   )
   tabManager = manager
   manager.setClosedListener((closed) => {
@@ -6149,6 +6156,9 @@ function createShellWindow(): void {
       return contents ? { kind: active.kind, contents } : null
     },
   })
+  // the two commentary apps share that panel strip: their views are positioned
+  // from what the panel renderer measures, so nothing else is installed here
+  installCommentaryPanel({ shellWindow: () => shellWindow })
   win.on('blur', () => handleShellWindowBlurForQuickLook())
   win.on('minimize', () => closeFilePanelQuickLook({ restoreFocus: false }))
   win.on('hide', () => closeFilePanelQuickLook({ restoreFocus: false }))
@@ -11196,6 +11206,7 @@ registerTabsIpc()
 registerSplitIpc()
 registerFilePanelIpc(insideAnyRoot)
 registerBiblePanelIpc()
+registerCommentaryPanelIpc()
 registerDroppedFilesIpc()
 registerPdfStructureIpc()
 registerPdfConvertUiIpc({

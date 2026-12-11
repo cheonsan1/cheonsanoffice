@@ -164,8 +164,36 @@ function parseBiblehub(body: string): ParsedChapter {
   })
 }
 
+/**
+ * die-bibel.de (the German Bible Society: BHS, NA28) server-renders one
+ * `<span class="verse … BHS.GEN.1.1" id="BHS.GEN.1.1">` per verse, holding
+ * `<ibep-verse-text-renderer>` with the text. The id already carries the
+ * verse number, so the markup needs no number walk — only the notes that can
+ * sit inside a verse are dropped.
+ */
+function parseDiebibel(body: string, version: BibleVersionKey): ParsedChapter {
+  const doc = new DOMParser().parseFromString(body, 'text/html')
+  const verses: BibleVerse[] = []
+  for (const el of Array.from(doc.querySelectorAll(`span.verse[id^="${version}."]`))) {
+    const id = el.getAttribute('id') ?? ''
+    const number = Number.parseInt(id.slice(id.lastIndexOf('.') + 1), 10)
+    if (!Number.isInteger(number) || number < 1) continue
+    const holder = el.querySelector('ibep-verse-text-renderer') ?? el
+    for (const note of Array.from(
+      holder.querySelectorAll('bible-f, .bible-f, bible-note, .bible-note, sup, .footnote'),
+    )) {
+      note.remove()
+    }
+    const text = tidy(holder.textContent ?? '')
+    if (text) verses.push({ verse: number, text })
+  }
+  const heading = tidy(doc.querySelector('h1.bible-chapter-title')?.textContent ?? '')
+  return { verses, heading: heading || null }
+}
+
 export function parseChapter(version: BibleVersionKey, body: string): ParsedChapter {
   if (version === 'HAN') return parseBolls(body)
   if (version === 'ESV') return parseBiblehub(body)
+  if (version === 'BHS' || version === 'NA28') return parseDiebibel(body, version)
   return parseBskorea(body)
 }

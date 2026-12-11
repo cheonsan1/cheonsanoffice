@@ -459,3 +459,111 @@
     transform: none;
   }
 }
+
+/* ── the panel's three faces: 성경 · 주석 추출 · 주석나누미 ───────────────── */
+
+.bp-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px 6px;
+  flex-shrink: 0;
+}
+
+.bp-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.bp-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.bp-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* the 원어 chip sits apart from the translation chips: it is one chip for two editions */
+.bp-chip-original {
+  border-style: dashed;
+}
+
+.bp-chip-original.active {
+  border-style: solid;
+}
+
+.bp-original-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  flex-shrink: 0;
+}
+
+.bp-original-label {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.bp-original-script {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+/* the original text carries its own direction and a slightly looser line */
+.bp-original-text {
+  line-height: 1.9;
+  font-size: 15px;
+}
+
+.bp-original-text[dir='rtl'] {
+  text-align: right;
+  font-family: var(--font-hebrew, var(--font-ui));
+}
+
+/* the strip a WebContentsView fills: empty by design, it only keeps the space */
+.bp-web-tools {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 8px;
+  flex-shrink: 0;
+}
+
+.bp-web-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+/* the web tab's status line lives in its tool row: the app covers the panel body */
+.bp-web-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: center;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
