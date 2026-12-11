@@ -1,0 +1,75 @@
+import type { zh } from './zh'
+
+export const ko = {
+  homeHelpSection: '도움말',
+  homeHelpClose: '닫기',
+  homeHelpReplay: '처음 안내 다시 보기',
+  homeHelpReplayFailed: '처음 안내를 다시 켜지 못했어요. 잠시 뒤에 다시 해 보세요.',
+  homeHelpFeedback: '의견 보내기',
+  homeHelpPrivacy: '개인정보처리방침',
+  homeHelpWhatsNew: '이번 판에서 바뀐 것',
+
+  homeHelpOpenTitle: '문서 열기',
+  homeHelpOpenBody1:
+    '[최근] 탭의 "파일 열기"를 누르면 이 기기나 다른 저장소 앱에 있는 문서를 고를 수 있어요.',
+  homeHelpOpenBody2: '자주 쓰는 폴더를 연결해 두면 [폴더] 탭에서 그 안의 문서가 바로 보여요.',
+  homeHelpOpenBody3: '연 문서는 [최근] 탭에 남아요. 별표를 붙이면 [즐겨찾기]에서도 찾을 수 있어요.',
+  homeHelpOpenBody4: '문서는 먼저 보기 모드로 열려요. 고치고 싶으면 [편집]을 누르세요.',
+
+  homeHelpEditTitle: '편집과 저장',
+  homeHelpEditBody1: '보기 모드에서 위쪽의 [편집]을 누르면 고칠 수 있어요.',
+  homeHelpEditBody2:
+    '글을 누르면 키보드가 떠요. 키보드 위 막대에서 굵게, 목록 같은 서식을 고를 수 있어요.',
+  homeHelpEditBody3: '다 고쳤으면 [완료]를 누르세요. 원본 파일에 저장하고 보기 모드로 돌아가요.',
+  homeHelpEditBody4: '원본 파일에 쓸 수 없을 때는 "다른 이름으로 저장"으로 새 파일을 만들어요.',
+
+  homeHelpRecoveryTitle: '저장과 복구 사본',
+  homeHelpRecoveryBody1:
+    '편집하는 동안 앱이 복구 사본을 알아서 만들어 둬요. 따로 누를 것은 없어요.',
+  homeHelpRecoveryBody2: '원본 파일은 [완료]를 누를 때 저장돼요.',
+  homeHelpRecoveryBody3:
+    '저장하기 전에 앱이 꺼졌다면, 다음에 켤 때 [최근] 탭 위에 복구 사본 알림이 떠요. 거기서 되살리면 돼요.',
+  homeHelpRecoveryBody4: '복구 사본이 차지하는 공간은 설정 > 저장 공간에서 보고 지울 수 있어요.',
+
+  homeHelpShareTitle: '공유와 받기',
+  homeHelpShareBody1:
+    '문서를 보다가 [공유]를 누르면 원본 그대로 보낼 수 있어요. PDF로 보내거나 저장하려면 [더보기] > [PDF로 내보내기]를 누르세요.',
+  homeHelpShareBody2:
+    '홈 목록에서 [⋯] > 공유를 고르면 원본 파일을 그대로 보내요. 길게 눌러 여러 개를 고르면 한 번에 보낼 수 있어요.',
+  homeHelpShareBody3:
+    '다른 앱에서 보낸 파일은 읽기 전용으로 열려요. 고치려면 [사본으로 편집]을 누르세요. 원본은 그대로 남아요.',
+
+  homeHelpFlowTitle: '한글 읽기 화면',
+  homeHelpFlowBody1:
+    '한글 문서는 종이에 찍히는 쪽 모양 그대로 열려요. 화면 너비에 맞춰 편하게 읽으려면 보기 도구에서 [읽기 화면]을 누르세요.',
+  homeHelpFlowBody2: '종이에 찍히는 쪽 모양으로 돌아가려면 보기 도구에서 [쪽 화면]을 누르세요.',
+  homeHelpFlowBody3:
+    '읽기 화면은 보여 주는 방식만 바꿔요. 문서의 쪽 모양과 저장되는 파일은 그대로예요.',
+
+  homeHelpAiTitle: 'AI 켜고 끄기',
+  homeHelpAiBody1: 'AI는 처음에 꺼져 있어요. 꺼져 있는 동안에는 AI 단추가 보이지 않아요.',
+  homeHelpAiBody2:
+    '쓰려면 설정에서 AI를 켜고, AI 연결에서 API 키를 넣거나 무료 연결을 고르세요. 이 앱의 계정은 필요 없어요.',
+  homeHelpAiBody3:
+    'AI에게 무언가를 부탁할 때만 그 내용이 고른 AI 서비스로 가요. 다시 끄면 AI 단추가 모두 사라져요. 워드·파워포인트·전자책(EPUB)·마인드맵에서는 AI가 내용을 읽고 답해 주지만, 아직 문서를 직접 고치지는 못해요.',
+
+  homeHelpFeedbackTitle: '의견 보내기',
+  homeHelpFeedbackBody:
+    '설문이 브라우저에서 열립니다. 아래 정보는 클립보드에 복사되어 설문에 붙여 넣을 수 있습니다. 앱은 아무것도 보내지 않으며, 문서 내용은 포함되지 않습니다.',
+  homeHelpFeedbackDetails: '버전 {version}\n운영체제 {os}\n화면 언어 {language}',
+  homeHelpFeedbackOpen: '설문 열기',
+  homeHelpFeedbackCancel: '취소',
+  homeHelpFeedbackCopyFailed:
+    '클립보드에 복사하지 못했어요. 아래 글을 길게 눌러 복사한 뒤 설문에 붙여 넣어 주세요.',
+  homeHelpFeedbackOpenFailed: '브라우저를 열지 못했어요.',
+
+  homeHelpWhatsNewVersion: '버전 {version}',
+  homeHelpWhatsNewEmpty: '이 판에 적어 둔 소식이 없어요.',
+  homeHelpNew010First: 'GenOffice 모바일 앱의 첫 판이에요.',
+  homeHelpNew010Edit: '한글, PDF, 마크다운, HTML, 엑셀 문서를 열고 고칠 수 있어요.',
+  homeHelpNew010Read: 'EPUB 책과 PPT 발표 자료를 읽을 수 있어요.',
+  homeHelpNew010PdfTools: 'PDF 도구: 페이지 정리, 변환, 용량 줄이기와 보안, 주석 지우기',
+  homeHelpNew010Ai: 'AI 도우미(처음에는 꺼짐): API 키나 무료 연결로 써요.',
+  homeHelpNew010Mobile:
+    '공유와 받기, 한글 읽기 화면, 처음 안내, 저장 공간 관리, 읽는 동안 화면 꺼짐 막기',
+} as const satisfies Record<keyof typeof zh, string>

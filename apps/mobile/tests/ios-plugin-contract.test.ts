@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SWIFT_PLUGIN = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'src-tauri',
+  'plugins',
+  'tauri-plugin-ieum-mobile',
+  'ios',
+  'Sources',
+  'IeumFilePlugin.swift',
+)
+
+describe('iOS IeumFilePlugin contracts', () => {
+  const source = readFileSync(SWIFT_PLUGIN, 'utf8')
+
+  it('hooks Tao AppDelegate and TaoSceneDelegate URL entry points into enqueueIncomingUrl', () => {
+    expect(source).toContain('NSClassFromString("AppDelegate")')
+    expect(source).toContain('UIApplicationDelegate.application(_:open:options:)')
+    expect(source).toContain('NSClassFromString("TaoSceneDelegate")')
+    expect(source).toContain('UISceneDelegate.scene(_:willConnectTo:options:)')
+    expect(source).toContain('UISceneDelegate.scene(_:openURLContexts:)')
+    expect(source).toContain('enqueueIncomingUrlCommand')
+    expect(source).toContain('startAccessingSecurityScopedResource()')
+    expect(source).toContain('ieum:incoming-document')
+    expect(source).toContain('__ieumIncomingPending')
+  })
+
+  it('recreates and persists stale security-scoped bookmarks and returns refreshed URIs', () => {
+    expect(source).toContain('bookmarkDataIsStale: &stale')
+    expect(source).toContain('regenerateBookmark(for: url)')
+    expect(source).toContain('ieum-refreshed-bookmarks.json')
+    expect(source).toContain('payload["refreshedUri"] = resolved.bookmark')
+    expect(source).toContain('"uri": location.token')
+  })
+
+  it('keeps the original URL scoped from before dispatch through the coordinated copy', () => {
+    expect(source).toMatch(
+      /func copyWhileScoped\(_ url: URL, [\s\S]+?let accessed = url\.startAccessingSecurityScopedResource\(\)[\s\S]+?DispatchQueue\.global\([\s\S]+?copyIncomingToCache\(url\)[\s\S]+?if accessed \{ url\.stopAccessingSecurityScopedResource\(\) \}[\s\S]+?completion\(copied\)/,
+    )
+    const cacheCopy = source.slice(
+      source.indexOf('private func copyIncomingToCache('),
+      source.indexOf('private func copyWhileScoped('),
+    )
+    expect(cacheCopy).toContain('NSFileCoordinator().coordinate(readingItemAt: url')
+    expect(cacheCopy).toContain('copyItem(at: coordinatedUrl, to: dest)')
+    expect(source).toContain('copyWhileScoped(url) { copied in')
+  })
+
+  it('opens an unbookmarked external picker file from an ephemeral cache copy', () => {
+    const picker = source.slice(
+      source.indexOf('public func pickOpenFile('),
+      source.indexOf('public func createSaveFile('),
+    )
+    expect(picker).toContain('self.rememberLiveUrl(url, for: token)')
+    expect(picker).toContain('"ephemeral": false')
+    expect(picker).toContain('"uri": local.absoluteString')
+    expect(picker).toContain('"writable": false')
+    expect(picker).toContain('"ephemeral": true')
+    expect(picker).toContain('if self.isInsideAppTemp(url)')
+    expect(picker).toContain('self.copyWhileScoped(url, completion: resolveLocalCopy)')
+    expect(picker).toContain(
+      'invoke.reject("PERMISSION_DENIED: could not read the selected document")',
+    )
+  })
+
+  it('pins WKWebView scrollView offset across KVO and iOS keyboard notifications', () => {
+    expect(source).toContain('scrollView.contentInsetAdjustmentBehavior = .never')
+    expect(source).toContain('scrollView.layer.removeAnimation(forKey: "bounds")')
+    expect(source).toContain('UIResponder.keyboardWillShowNotification')
+    expect(source).toContain('UIResponder.keyboardDidShowNotification')
+    expect(source).toContain('UIResponder.keyboardWillChangeFrameNotification')
+  })
+
+  it('presents UIActivityViewController as a native sheet on iPhone and centered popover on iPad', () => {
+    const start = source.indexOf('private func presentShareSheet(')
+    expect(start).toBeGreaterThan(-1)
+    const end = source.indexOf('\n    private func ', start + 1)
+    const body = end > start ? source.slice(start, end) : source.slice(start)
+    expect(body).toContain('UIDevice.current.userInterfaceIdiom != .phone')
+    expect(body).toContain('popover.permittedArrowDirections = []')
+  })
+})
