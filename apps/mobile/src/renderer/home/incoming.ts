@@ -1,0 +1,157 @@
+// Files other apps hand to this app (open with, share in). Owned by track T6: a single document goes
+// the old way (App opens it in view mode); several files or a picture come as a batch that the app
+// layer shows on its receive screen (spec 3.8).
+import { takeIncoming, type IncomingBatch } from '@genoffice/mobile-bridge/home'
+import {
+  isMobileCommandError,
+  type MobileClient,
+  type MobileDocSession,
+} from '@genoffice/mobile-bridge/transport'
+import { documentOpenErrorKey } from '../editors/docx/read/errors'
+import type { MobileStringKey } from '../i18n/strings'
+
+const batches: IncomingBatch[] = []
+const listeners = new Set<() => void>()
+
+/**
+ * What the first take (App's start-up check) found: still running, nothing, or a document that App
+ * is opening. The app layer waits for it before showing the first-run guide, so the guide neither
+ * covers a receive screen nor flashes before a received document opens.
+ */
+export type IncomingStartup = 'pending' | 'none' | 'document'
+let startup: IncomingStartup = 'pending'
+
+/** What the start-up take found (see `IncomingStartup`); listeners hear when it settles. */
+export function incomingStartup(): IncomingStartup {
+  return startup
+}
+
+function settleStartup(found: IncomingStartup): void {
+  if (startup !== 'pending') return
+  startup = found
+  for (const listener of [...listeners]) listener()
+}
+
+/** Calls `listener` whenever a received batch waits for the receive screen or the start-up take settles. */
+export function subscribeIncomingBatches(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** The oldest received batch the receive screen has not shown yet (removed from the queue). */
+export function takeQueuedIncomingBatch(): IncomingBatch | null {
+  return batches.shift() ?? null
+}
+
+function queueBatch(batch: IncomingBatch): void {
+  batches.push(batch)
+  for (const listener of [...listeners]) listener()
+}
+
+/**
+ * The next incoming document, or null. A waiting batch is taken first and queued for the receive
+ * screen (it is not returned). A client without a transport (or a backend without the batch
+ * command) skips that step. The document returned is recorded as received. Errors of the single
+ * document path (e.g. the open gate's refusal) are thrown to App.
+ */
+export async function takeIncomingDocument(client: MobileClient): Promise<MobileDocSession | null> {
+  if ((client as Partial<MobileClient>).transport) {
+    try {
+      const batch = await takeIncoming(client)
+      if (batch && batch.entries.length > 0) queueBatch(batch)
+    } catch {
+      // no batch path here; the single document path below still runs
+    }
+  }
+  let session: MobileDocSession | null
+  try {
+    session = await client.consumePendingOpenIntent()
+  } catch (err) {
+    settleStartup('none')
+    throw err
+  }
+  settleStartup(session ? 'document' : 'none')
+  return session
+}
+
+/** Name of the received document that is opening now, as far as this run took it. */
+let openingName: string | null = null
+
+function setOpeningName(name: string | null): void {
+  openingName = name
+  for (const listener of [...listeners]) listener()
+}
+
+/**
+ * Name of the received document on its way to the screen, or null. Before the start-up take
+ * settles this is the name the Android side announced (`__ieumIncomingPending`): a cold start
+ * takes seconds, and an empty home in that time reads as a failed open.
+ */
+export function incomingOpeningName(): string | null {
+  if (openingName !== null) return openingName
+  if (startup !== 'pending' || typeof window === 'undefined') return null
+  const hint = (window as { __ieumIncomingPending?: unknown }).__ieumIncomingPending
+  return typeof hint === 'string' && hint ? hint : null
+}
+
+/** Calls `listener` whenever `incomingOpeningName` may have changed. */
+export function subscribeIncomingOpening(listener: () => void): () => void {
+  listeners.add(listener)
+  window.addEventListener('ieum:incoming-pending', listener)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('ieum:incoming-pending', listener)
+  }
+}
+
+/** What to tell the user when a received document did not open; none when the user cancelled. */
+export function incomingErrorKey(error: unknown): MobileStringKey | undefined {
+  const known = documentOpenErrorKey(error)
+  if (known) return known
+  if (isMobileCommandError(error)) {
+    if (error.code === 'USER_CANCELLED') return undefined
+    // the sender shared the file without letting this app read it
+    if (error.code === 'PERMISSION_DENIED') return 'incomingUnreadable'
+  }
+  return 'incomingOpenFailed'
+}
+
+let receiving: Promise<void> = Promise.resolve()
+
+/**
+ * Takes the next received document and opens it. Calls run one after another, so a file that
+ * arrives while another one opens is not lost and two opens never overlap.
+ */
+export function receiveIncomingDocument(
+  client: MobileClient,
+  open: (session: MobileDocSession) => Promise<unknown>,
+  report: (key: MobileStringKey) => void,
+): Promise<void> {
+  receiving = receiving.then(async () => {
+    try {
+      const session = await takeIncomingDocument(client)
+      if (!session) return
+      setOpeningName(session.name)
+      await open(session)
+    } catch (err) {
+      const key = incomingErrorKey(err)
+      if (!key) return
+      console.error('[incoming] the received document did not open', err)
+      report(key)
+    } finally {
+      if (openingName !== null) setOpeningName(null)
+    }
+  })
+  return receiving
+}
+
+/** Tests only: drops queued batches and forgets the start-up take. */
+export function resetIncomingForTest(): void {
+  batches.length = 0
+  startup = 'pending'
+  openingName = null
+  receiving = Promise.resolve()
+  delete (window as { __ieumIncomingPending?: unknown }).__ieumIncomingPending
+}
