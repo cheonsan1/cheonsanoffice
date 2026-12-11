@@ -535,9 +535,15 @@
   font-size: 15px;
 }
 
+/* Hebrew needs a font with the points (niqqud); the interface font has none */
 .bp-original-text[dir='rtl'] {
   text-align: right;
-  font-family: var(--font-hebrew, var(--font-ui));
+  font-family: 'Noto Sans Hebrew', 'Arial Hebrew', 'Segoe UI', 'David', var(--font-ui), serif;
+}
+
+/* NA28 prints polytonic Greek: the interface font covers none of those marks */
+.bp-original-text[lang='grc'] {
+  font-family: 'Noto Serif', 'Palatino Linotype', 'Times New Roman', var(--font-ui), serif;
 }
 
 /* the strip a WebContentsView fills: empty by design, it only keeps the space */
@@ -551,6 +557,8 @@
 .bp-web-body {
   flex: 1 1 auto;
   min-height: 0;
+  /* the app view starts right of the resizer, so the panel can still be dragged */
+  margin-left: 6px;
   border-top: 1px solid var(--border);
   background: var(--surface-subtle);
 }
